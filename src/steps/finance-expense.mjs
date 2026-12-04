@@ -63,3 +63,12 @@ Then('o resumo do mês apresenta rateio pendente e exclui a despesa sem vencimen
   assert.equal(summary.allocations[0].incomeMinor, null);
   assert.equal(summary.allocations[0].sharedOwedMinor, null);
 });
+
+Then('a listagem de despesas não expõe renda', async function () {
+  const response = await request(this, this.expensePath);
+  assert.equal(response.status, 200);
+  const [expense] = await response.json();
+  assert.deepEqual(Object.keys(expense).sort(), [
+    'id', 'description', 'kind', 'category', 'responsibleId', 'shared', 'amountMinor', 'paymentStatus', 'dueStatus',
+  ].sort());
+});
