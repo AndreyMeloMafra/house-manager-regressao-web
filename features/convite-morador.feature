@@ -41,3 +41,14 @@ Funcionalidade: Convidar morador com e-mail verificado
     Então a casa aparece para o destinatário no papel convidado
     Quando confirmo a remoção do destinatário
     Então a casa deixa de aparecer para o destinatário e seu acesso é recusado
+
+  @HU-MOR-005
+  Cenário: Um morador encerra o próprio vínculo
+    Dado uma sessão autenticada da aplicação em um ambiente de testes
+    Quando cadastro uma casa com nome e somente logradouro
+    Então o cadastro retorna a versão inicial da casa
+    Quando envio um convite de Visitante à conta fictícia destinatária
+    E o destinatário aceita o convite
+    E o destinatário sai por conta própria da casa de teste
+    Então a casa deixa de aparecer para o destinatário e seu acesso é recusado
+    E o criador continua com acesso à casa

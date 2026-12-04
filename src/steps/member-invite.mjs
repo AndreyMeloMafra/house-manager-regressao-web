@@ -102,3 +102,18 @@ Then('a casa deixa de aparecer para o destinatário e seu acesso é recusado', a
   assert.equal(list.status, 200);
   assert.ok((await list.json()).every(item => item.id !== this.createdHouse.id));
 });
+When('o destinatário sai por conta própria da casa de teste', async function () {
+  const session = await call(this, '/api/v1/session', this.inviteeCookie);
+  assert.equal(session.status, 200);
+  const { csrfToken } = await session.json();
+  const response = await call(this,
+    '/api/v1/houses/' + this.createdHouse.id + '/members/me', this.inviteeCookie, {
+      method: 'DELETE', headers: { 'X-CSRF-TOKEN': csrfToken },
+    });
+  assert.equal(response.status, 204);
+});
+
+Then('o criador continua com acesso à casa', async function () {
+  const response = await call(this, '/api/v1/houses/' + this.createdHouse.id, this.sessionCookie);
+  assert.equal(response.status, 200);
+});
