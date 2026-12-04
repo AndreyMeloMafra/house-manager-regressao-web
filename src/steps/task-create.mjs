@@ -93,3 +93,24 @@ Then('a tarefa recupera a previsão anterior', function () {
   assert.equal(this.reopenedTask.status, 'OPEN');
   assert.equal(this.reopenedTask.lastCompletionId, undefined);
 });
+
+When('corrijo a tarefa recorrente e retiro a atribuição', async function () {
+  const initial = this.createdTasks.find(item => item.repeatEveryDays);
+  const response = await request(this, this.taskPath + '/' + initial.id, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken, 'If-Match': '"1"' },
+    body: JSON.stringify({ title: 'Limpar a cozinha', assigneeIds: [] }),
+  });
+  assert.equal(response.status, 200);
+  this.updatedTask = await response.json();
+  assert.equal(this.updatedTask.id, initial.id);
+});
+
+Then('a mesma tarefa aparece na lista sem responsável com o título corrigido', async function () {
+  const response = await request(this, this.taskPath + '?scope=UNASSIGNED');
+  assert.equal(response.status, 200);
+  const results = (await response.json()).filter(item => item.id === this.updatedTask.id);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].title, 'Limpar a cozinha');
+  assert.deepEqual(results[0].assigneeIds, []);
+});
