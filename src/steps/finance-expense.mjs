@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { When, Then } from '@cucumber/cucumber';
+
+function request(world, path, data, method = 'GET') {
+  return fetch(new URL(path, world.appUrl), {
+    method, headers: { Cookie: world.sessionCookie, 'X-CSRF-TOKEN': world.csrfToken, 'Content-Type': 'application/json' },
+    body: data ? JSON.stringify(data) : undefined, redirect: 'manual', signal: AbortSignal.timeout(4000),
+  });
+}
+
+When('registro uma despesa de energia e removo o vencimento', async function () {
+  const session = await request(this, '/api/v1/session');
+  assert.equal(session.status, 200);
+  const { userId } = await session.json();
+  this.expensePath = '/api/v1/houses/' + this.createdHouse.id + '/finance/expenses';
+  const created = await request(this, this.expensePath, {
+    description: 'Energia', kind: 'VARIABLE', category: 'Moradia', amountMinor: 16820,
+    responsibleId: userId, shared: true, dueOn: '2027-01-10',
+  }, 'POST');
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  const changed = await request(this, this.expensePath + '/' + id, { dueOn: null }, 'PATCH');
+  assert.equal(changed.status, 200);
+  this.expense = await changed.json();
+});
+
+Then('a despesa corrigida aparece na lista geral e sai do mês anterior', async function () {
+  assert.equal(this.expense.dueStatus, 'NO_DUE_DATE');
+  const all = await request(this, this.expensePath);
+  assert.equal(all.status, 200);
+  assert.deepEqual(await all.json(), [this.expense]);
+  const month = await request(this, this.expensePath + '?month=2027-01');
+  assert.equal(month.status, 200);
+  assert.deepEqual(await month.json(), []);
+});
