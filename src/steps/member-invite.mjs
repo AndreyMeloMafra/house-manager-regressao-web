@@ -10,18 +10,26 @@ function call(world, path, cookie, options = {}) {
   });
 }
 
-When('envio um convite de Visitante à conta fictícia destinatária', async function () {
+async function testInvitation(role) {
   const recipientEmail = process.env.APP_TEST_INVITEE_EMAIL;
   this.inviteeCookie = process.env.APP_TEST_INVITEE_COOKIE;
   assert.ok(recipientEmail && this.inviteeCookie, 'Informe o e-mail e o cookie da conta destinatária de teste.');
   const response = await call(this, '/api/v1/houses/' + this.createdHouse.id + '/invitations', this.sessionCookie, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken },
-    body: JSON.stringify({ recipientEmail, role: 'VISITOR' }),
+    body: JSON.stringify({ recipientEmail, role }),
   });
   assert.equal(response.status, 201);
   this.invitation = await response.json();
   assert.equal(this.invitation.status, 'PENDING');
+}
+
+When('envio um convite de Visitante à conta fictícia destinatária', async function () {
+  await testInvitation.call(this, 'VISITOR');
+});
+
+When('envio um convite de Morador infantil à conta fictícia destinatária', async function () {
+  await testInvitation.call(this, 'CHILD_RESIDENT');
 });
 
 Then('o destinatário ainda não tem acesso à casa', async function () {
@@ -62,4 +70,20 @@ When('reenvio o convite à mesma conta', async function () {
 Then('o link anterior deixa de ser aceito', async function () {
   const response = await call(this, '/api/v1/invitations/' + this.previousInvitation.id, this.inviteeCookie);
   assert.equal(response.status, 409);
+});
+When('promovo o destinatário a Morador', async function () {
+  this.promotionResponse = await call(this,
+    '/api/v1/houses/' + this.createdHouse.id + '/members/' + this.acceptedMember.userId + '/role', this.sessionCookie, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken },
+      body: JSON.stringify({ role: 'RESIDENT' }),
+    });
+});
+
+Then('o papel de Morador aparece na lista da casa', async function () {
+  assert.equal(this.promotionResponse.status, 200);
+  assert.equal((await this.promotionResponse.json()).role, 'RESIDENT');
+  const response = await call(this, '/api/v1/houses/' + this.createdHouse.id + '/members', this.inviteeCookie);
+  assert.equal(response.status, 200);
+  const members = await response.json();
+  assert.ok(members.some(member => member.userId === this.acceptedMember.userId && member.role === 'RESIDENT'));
 });

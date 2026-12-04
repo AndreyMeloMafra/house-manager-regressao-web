@@ -20,3 +20,13 @@ Funcionalidade: Convidar morador com e-mail verificado
     Então o link anterior deixa de ser aceito
     Quando o destinatário aceita o convite
     Então a casa aparece para o destinatário no papel convidado
+
+  @HU-MOR-003
+  Cenário: Promover um Morador infantil
+    Dado uma sessão autenticada da aplicação em um ambiente de testes
+    Quando cadastro uma casa com nome e somente logradouro
+    Então o cadastro retorna a versão inicial da casa
+    Quando envio um convite de Morador infantil à conta fictícia destinatária
+    E o destinatário aceita o convite
+    E promovo o destinatário a Morador
+    Então o papel de Morador aparece na lista da casa
