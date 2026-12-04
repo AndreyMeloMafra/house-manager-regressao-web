@@ -72,3 +72,25 @@ Then('a listagem de despesas não expõe renda', async function () {
     'id', 'description', 'kind', 'category', 'responsibleId', 'shared', 'amountMinor', 'paymentStatus', 'dueStatus',
   ].sort());
 });
+
+When('registro renda em dois meses e corrijo somente o primeiro', async function () {
+  const session = await request(this, '/api/v1/session');
+  assert.equal(session.status, 200);
+  const { userId } = await session.json();
+  this.financePath = '/api/v1/houses/' + this.createdHouse.id + '/finance';
+  for (const [month, amountMinor] of [['2027-01', 0], ['2027-02', 50000], ['2027-01', 80000]]) {
+    const response = await request(this, this.financePath + '/incomes/' + month + '/' + userId, { amountMinor }, 'PUT');
+    assert.equal(response.status, 204);
+  }
+});
+
+Then('os resumos mensais mostram as rendas de cada mês', async function () {
+  for (const [month, amount] of [['2027-01', 80000], ['2027-02', 50000]]) {
+    const response = await request(this, this.financePath + '/summary?month=' + month);
+    assert.equal(response.status, 200);
+    const summary = await response.json();
+    assert.equal(summary.incomeMinor, amount);
+    assert.equal(summary.allocations.length, 1);
+    assert.equal(summary.allocations[0].incomeMinor, amount);
+  }
+});
