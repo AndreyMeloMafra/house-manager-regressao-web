@@ -33,3 +33,20 @@ Then('a despesa corrigida aparece na lista geral e sai do mês anterior', async 
   assert.equal(month.status, 200);
   assert.deepEqual(await month.json(), []);
 });
+
+When('registro o pagamento e desfaço a marcação', async function () {
+  const path = this.expensePath + '/' + this.expense.id + '/payment';
+  const paid = await request(this, path, { paidOn: '2027-01-05' }, 'PUT');
+  assert.equal(paid.status, 200);
+  const payment = await paid.json();
+  assert.equal(payment.paymentStatus, 'PAID');
+  assert.equal(payment.paidOn, '2027-01-05');
+  assert.equal(payment.responsibleId, this.expense.responsibleId);
+  const undone = await request(this, path, undefined, 'DELETE');
+  assert.equal(undone.status, 200);
+  this.undoneExpense = await undone.json();
+});
+
+Then('a despesa volta a pendente sem data de pagamento', function () {
+  assert.deepEqual(this.undoneExpense, this.expense);
+});
