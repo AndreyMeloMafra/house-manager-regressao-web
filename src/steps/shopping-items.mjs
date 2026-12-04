@@ -92,3 +92,26 @@ Then('a compra volta a A comprar sem prazo ativo', async function () {
   assert.deepEqual(await response.json(), [this.recurringPurchase]);
   assert.equal(this.recurringPurchase.replenishesAt, undefined);
 });
+
+function removeRecurring(world, item) {
+  return shoppingRequest(world, '/' + item.id, {
+    method: 'DELETE',
+    headers: { 'X-CSRF-TOKEN': world.csrfToken, 'If-Match': '"' + item.version + '"' },
+  });
+}
+
+Then('a remoção com a versão anterior é recusada', async function () {
+  const oldItem = this.shoppingItems.find(item => item.recurring);
+  assert.equal((await removeRecurring(this, oldItem)).status, 412);
+});
+
+When('removo a compra com a versão atual', async function () {
+  assert.equal((await removeRecurring(this, this.recurringPurchase)).status, 204);
+});
+
+Then('a compra removida não aparece na lista permanente', async function () {
+  const response = await shoppingRequest(this);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), this.shoppingItems.filter(item => !item.recurring));
+  assert.equal((await shoppingRequest(this, '/' + this.recurringPurchase.id)).status, 404);
+});
