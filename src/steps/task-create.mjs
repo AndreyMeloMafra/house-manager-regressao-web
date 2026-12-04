@@ -59,3 +59,37 @@ Then('a nova casa não exibe tarefas da casa anterior', async function () {
   });
   assert.equal(removed.status, 204);
 });
+
+When('concluo a tarefa recorrente na data de realização', async function () {
+  const task = this.createdTasks.find(item => item.repeatEveryDays);
+  this.completionPath = this.taskPath + '/' + task.id + '/completions';
+  const response = await request(this, this.completionPath, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken,
+      'Idempotency-Key': 'primeira-conclusao', 'If-Match': '"1"' },
+    body: JSON.stringify({ completedOn: '2027-01-05' }),
+  });
+  assert.equal(response.status, 201);
+  this.completion = await response.json();
+});
+
+Then('a próxima realização fica sete dias depois', function () {
+  assert.equal(this.completion.completedOn, '2027-01-05');
+  assert.equal(this.completion.nextDueOn, '2027-01-12');
+});
+
+When('desfaço a conclusão da tarefa recorrente', async function () {
+  const response = await request(this, this.completionPath + '/' + this.completion.id + '/reopen', {
+    method: 'POST', headers: { 'X-CSRF-TOKEN': this.csrfToken },
+  });
+  assert.equal(response.status, 200);
+  this.reopenedTask = await response.json();
+});
+
+Then('a tarefa recupera a previsão anterior', function () {
+  const original = this.createdTasks.find(item => item.repeatEveryDays);
+  assert.equal(this.reopenedTask.id, original.id);
+  assert.equal(this.reopenedTask.nextDueOn, original.nextDueOn);
+  assert.equal(this.reopenedTask.status, 'OPEN');
+  assert.equal(this.reopenedTask.lastCompletionId, undefined);
+});
