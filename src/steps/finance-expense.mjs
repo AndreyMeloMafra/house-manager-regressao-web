@@ -50,3 +50,16 @@ When('registro o pagamento e desfaço a marcação', async function () {
 Then('a despesa volta a pendente sem data de pagamento', function () {
   assert.deepEqual(this.undoneExpense, this.expense);
 });
+
+Then('o resumo do mês apresenta rateio pendente e exclui a despesa sem vencimento', async function () {
+  const path = '/api/v1/houses/' + this.createdHouse.id + '/finance/summary?month=2027-01';
+  const response = await request(this, path);
+  assert.equal(response.status, 200);
+  const summary = await response.json();
+  assert.equal(summary.expensesMinor, 0);
+  assert.equal(summary.allocationStatus, 'PENDING');
+  assert.equal(summary.allocationPendingReason, 'MISSING_INCOME');
+  assert.equal(summary.allocations.length, 1);
+  assert.equal(summary.allocations[0].incomeMinor, null);
+  assert.equal(summary.allocations[0].sharedOwedMinor, null);
+});
