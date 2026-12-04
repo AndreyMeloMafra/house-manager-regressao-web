@@ -87,3 +87,18 @@ Then('o papel de Morador aparece na lista da casa', async function () {
   const members = await response.json();
   assert.ok(members.some(member => member.userId === this.acceptedMember.userId && member.role === 'RESIDENT'));
 });
+When('confirmo a remoção do destinatário', async function () {
+  const response = await call(this,
+    '/api/v1/houses/' + this.createdHouse.id + '/members/' + this.acceptedMember.userId, this.sessionCookie, {
+      method: 'DELETE', headers: { 'X-CSRF-TOKEN': this.csrfToken },
+    });
+  assert.equal(response.status, 204);
+});
+
+Then('a casa deixa de aparecer para o destinatário e seu acesso é recusado', async function () {
+  const house = await call(this, '/api/v1/houses/' + this.createdHouse.id, this.inviteeCookie);
+  assert.equal(house.status, 404);
+  const list = await call(this, '/api/v1/houses', this.inviteeCookie);
+  assert.equal(list.status, 200);
+  assert.ok((await list.json()).every(item => item.id !== this.createdHouse.id));
+});

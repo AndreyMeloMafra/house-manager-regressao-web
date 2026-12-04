@@ -30,3 +30,14 @@ Funcionalidade: Convidar morador com e-mail verificado
     E o destinatário aceita o convite
     E promovo o destinatário a Morador
     Então o papel de Morador aparece na lista da casa
+
+  @HU-MOR-004
+  Cenário: Remover um participante após o aceite
+    Dado uma sessão autenticada da aplicação em um ambiente de testes
+    Quando cadastro uma casa com nome e somente logradouro
+    Então o cadastro retorna a versão inicial da casa
+    Quando envio um convite de Visitante à conta fictícia destinatária
+    E o destinatário aceita o convite
+    Então a casa aparece para o destinatário no papel convidado
+    Quando confirmo a remoção do destinatário
+    Então a casa deixa de aparecer para o destinatário e seu acesso é recusado
