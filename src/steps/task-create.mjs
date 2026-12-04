@@ -136,3 +136,40 @@ Then('somente a tarefa recorrente permanece na lista', async function () {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), this.createdTasks.filter(task => task.repeatEveryDays));
 });
+
+When('concluo somente a tarefa eventual', async function () {
+  this.eventualTask = this.createdTasks.find(task => !task.repeatEveryDays);
+  this.eventualPath = this.taskPath + '/' + this.eventualTask.id + '/completions';
+  const response = await request(this, this.eventualPath, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken,
+      'Idempotency-Key': 'separacao-por-status', 'If-Match': '"1"' },
+    body: JSON.stringify({ completedOn: '2027-01-05' }),
+  });
+  assert.equal(response.status, 201);
+  this.eventualCompletion = await response.json();
+});
+
+async function checkTaskStatuses(world, open, done) {
+  for (const [status, ids] of [['OPEN', open], ['COMPLETED', done]]) {
+    const response = await request(world, world.taskPath + '?status=' + status);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).map(task => task.id).sort(), ids.sort());
+  }
+}
+
+Then('a eventual consta entre as concluídas e a recorrente entre as abertas', async function () {
+  await checkTaskStatuses(this, this.createdTasks.filter(task => task.repeatEveryDays).map(task => task.id),
+    [this.eventualTask.id]);
+});
+
+When('reabro a tarefa eventual', async function () {
+  const response = await request(this, this.eventualPath + '/' + this.eventualCompletion.id + '/reopen', {
+    method: 'POST', headers: { 'X-CSRF-TOKEN': this.csrfToken },
+  });
+  assert.equal(response.status, 200);
+});
+
+Then('as duas tarefas voltam a constar somente entre as abertas', async function () {
+  await checkTaskStatuses(this, this.createdTasks.map(task => task.id), []);
+});
