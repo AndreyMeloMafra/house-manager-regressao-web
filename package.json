@@ -1,0 +1,17 @@
+{
+  "name": "house-manager-regressao-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22 || 24 || >=26"
+  },
+  "scripts": {
+    "test": "cucumber-js",
+    "test:infra": "cucumber-js --profile infra",
+    "test:api": "cucumber-js --profile api"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0",
+    "pg": "8.16.3"
+  }
+}
