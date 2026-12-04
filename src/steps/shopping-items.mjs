@@ -53,3 +53,42 @@ Then('a lista de comprados da casa está vazia', async function () {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), []);
 });
+
+async function editRecurring(world, current, change) {
+  const response = await shoppingRequest(world, '/' + current.id, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': world.csrfToken,
+      'If-Match': '"' + current.version + '"',
+    },
+    body: JSON.stringify(change),
+  });
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
+When('edito e confirmo a compra recorrente', async function () {
+  const item = this.shoppingItems.find(entry => entry.recurring);
+  this.recurringPurchase = await editRecurring(this, item, { name: 'Tomate maduro', status: 'PURCHASED' });
+});
+
+Then('a compra aparece em Comprados com previsão de reposição', async function () {
+  const response = await shoppingRequest(this, '?status=PURCHASED');
+  assert.equal(response.status, 200);
+  const [item] = await response.json();
+  assert.deepEqual(item, this.recurringPurchase);
+  assert.equal(item.name, 'Tomate maduro');
+  assert.equal(Date.parse(item.replenishesAt) - Date.parse(item.lastPurchasedAt), 7 * 86400000);
+});
+
+When('devolvo a compra recorrente à lista', async function () {
+  this.recurringPurchase = await editRecurring(this, this.recurringPurchase, { status: 'TO_BUY' });
+});
+
+Then('a compra volta a A comprar sem prazo ativo', async function () {
+  const response = await shoppingRequest(this, '?status=TO_BUY&recurring=true');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), [this.recurringPurchase]);
+  assert.equal(this.recurringPurchase.replenishesAt, undefined);
+});
