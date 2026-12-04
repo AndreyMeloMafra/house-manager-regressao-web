@@ -114,3 +114,25 @@ Then('a mesma tarefa aparece na lista sem responsável com o título corrigido',
   assert.equal(results[0].title, 'Limpar a cozinha');
   assert.deepEqual(results[0].assigneeIds, []);
 });
+
+When('concluo a tarefa eventual e excluo sua versão atual', async function () {
+  const item = this.createdTasks.find(task => !task.repeatEveryDays);
+  const path = this.taskPath + '/' + item.id;
+  const response = await request(this, path + '/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken,
+      'Idempotency-Key': 'excluir-concluida', 'If-Match': '"1"' },
+    body: JSON.stringify({ completedOn: '2027-01-05' }),
+  });
+  assert.equal(response.status, 201);
+  const removed = await request(this, path, {
+    method: 'DELETE', headers: { 'X-CSRF-TOKEN': this.csrfToken, 'If-Match': '"2"' },
+  });
+  assert.equal(removed.status, 204);
+});
+
+Then('somente a tarefa recorrente permanece na lista', async function () {
+  const response = await request(this, this.taskPath + '?status=ALL');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), this.createdTasks.filter(task => task.repeatEveryDays));
+});
