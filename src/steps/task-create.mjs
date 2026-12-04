@@ -44,3 +44,18 @@ Then('cada tarefa aparece na visão de tarefas correspondente', async function (
     for (const task of expected) assert.deepEqual(actual.find(item => item.id === task.id), task);
   }
 });
+
+Then('a nova casa não exibe tarefas da casa anterior', async function () {
+  const path = '/api/v1/houses/' + this.createdHouse.id + '/tasks';
+  for (const scope of ['MINE', 'UNASSIGNED', 'HOUSE_PENDING']) {
+    const response = await request(this, path + '?scope=' + scope);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), []);
+  }
+  const previousHousePath = this.taskPath.replace(/\/tasks$/, '');
+  const removed = await request(this, previousHousePath, {
+    method: 'DELETE',
+    headers: { 'X-CSRF-TOKEN': this.csrfToken },
+  });
+  assert.equal(removed.status, 204);
+});
