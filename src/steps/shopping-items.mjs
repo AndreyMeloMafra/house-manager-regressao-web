@@ -41,3 +41,15 @@ Then('ambas aparecem em A comprar na casa ativa', async function () {
     assert.deepEqual(item, created);
   }
 });
+
+Then('o filtro de recorrentes mostra apenas o item com prazo', async function () {
+  const response = await shoppingRequest(this, '?status=TO_BUY&recurring=true');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), this.shoppingItems.filter(item => item.recurring));
+});
+
+Then('a lista de comprados da casa está vazia', async function () {
+  const response = await shoppingRequest(this, '?status=PURCHASED');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), []);
+});
