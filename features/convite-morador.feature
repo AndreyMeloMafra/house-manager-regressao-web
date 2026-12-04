@@ -1,0 +1,22 @@
+# language: pt
+@convite-teste @HU-CASA-003 @HU-MOR-001 @HU-MOR-002
+Funcionalidade: Convidar morador com e-mail verificado
+
+  Cenário: Um convite pendente só concede acesso após o aceite
+    Dado uma sessão autenticada da aplicação em um ambiente de testes
+    Quando cadastro uma casa com nome e somente logradouro
+    Então o cadastro retorna a versão inicial da casa
+    Quando envio um convite de Visitante à conta fictícia destinatária
+    Então o destinatário ainda não tem acesso à casa
+    Quando o destinatário aceita o convite
+    Então a casa aparece para o destinatário no papel convidado
+
+  Cenário: Reenviar um convite invalida o link original
+    Dado uma sessão autenticada da aplicação em um ambiente de testes
+    Quando cadastro uma casa com nome e somente logradouro
+    Então o cadastro retorna a versão inicial da casa
+    Quando envio um convite de Visitante à conta fictícia destinatária
+    E reenvio o convite à mesma conta
+    Então o link anterior deixa de ser aceito
+    Quando o destinatário aceita o convite
+    Então a casa aparece para o destinatário no papel convidado

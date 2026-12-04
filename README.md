@@ -45,3 +45,5 @@ Nos passos web, verifique a ação e seus efeitos na tela. Inclua campos obrigat
 
 O perfil `sessao` verifica a criação de casa com endereço parcial em uma instância de testes. Execute `npx cucumber-js --profile sessao` com `APP_BASE_URL` e `APP_TEST_SESSION_COOKIE` (no formato `JSESSIONID=…`) apontando para uma conta fictícia. O cenário cria um registro de teste com nome único.
 # house-manager-regressao-web
+
+O perfil `convite` precisa de uma instância de testes com SMTP configurado, `APP_BASE_URL`, `APP_TEST_SESSION_COOKIE` da conta criadora e `APP_TEST_INVITEE_EMAIL` e `APP_TEST_INVITEE_COOKIE` de uma segunda conta fictícia com e-mail verificado. O cenário envia um convite à conta informada.
